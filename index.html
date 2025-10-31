@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Runner: Robot Survival</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: #0a0a12;
+            color: #e0e0e0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(20, 20, 40, 0.8) 0%, rgba(5, 5, 15, 0.9) 90%);
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 900px;
+            height: 600px;
+            border: 2px solid #444;
+            box-shadow: 0 0 30px rgba(0, 100, 255, 0.3);
+            overflow: hidden;
+            border-radius: 8px;
+        }
+        
+        #gameCanvas {
+            background-color: #111122;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 10;
+            background: rgba(10, 15, 30, 0.85);
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .status-bar {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        
+        .status-label {
+            width: 80px;
+            font-weight: bold;
+        }
+        
+        .status-value {
+            flex-grow: 1;
+            text-align: right;
+            margin-right: 10px;
+        }
+        
+        .bar-container {
+            width: 100px;
+            height: 12px;
+            background: #222;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.3s;
+        }
+        
+        #healthBar {
+            background: linear-gradient(to right, #ff3300, #ff8800);
+        }
+        
+        #staminaBar {
+            background: linear-gradient(to right, #0066ff, #00aaff);
+        }
+        
+        #robotStatus {
+            margin-top: 10px;
+            border-top: 1px solid #444;
+            padding-top: 10px;
+        }
+        
+        .robot-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+            font-size: 12px;
+        }
+        
+        .robot-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .robot-hunter {
+            background: #ff4444;
+            box-shadow: 0 0 5px #ff0000;
+        }
+        
+        .robot-patroller {
+            background: #ff6666;
+        }
+        
+        .robot-disabled {
+            background: #666;
+        }
+        
+        #abilities {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(10, 15, 30, 0.85);
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .ability {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        
+        .ability:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .ability-key {
+            width: 24px;
+            height: 24px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 8px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .ability.active .ability-key {
+            background: #0066ff;
+            color: white;
+            box-shadow: 0 0 8px #0066ff;
+        }
+        
+        .ability-cooldown {
+            height: 3px;
+            background: #ff3300;
+            width: 0%;
+            margin-top: 4px;
+            border-radius: 2px;
+            transition: width 0.1s;
+        }
+        
+        #gameMenu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 10, 20, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+        
+        #gameTitle {
+            font-size: 48px;
+            color: #fff;
+            text-shadow: 0 0 10px #0066ff, 0 0 20px #0066ff;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .game-subtitle {
+            font-size: 24px;
+            color: #ff4444;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .menu-button {
+            background: linear-gradient(to bottom, #333, #222);
+            color: #fff;
+            border: 1px solid #555;
+            padding: 12px 30px;
+            margin: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 220px;
+            text-align: center;
+            border-radius: 6px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .menu-button:hover {
+            background: linear-gradient(to bottom, #444, #333);
+            border-color: #0066ff;
+            box-shadow: 0 0 15px #0066ff;
+            transform: translateY(-2px);
+        }
+        
+        #gameOverScreen, #gameWinScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 10, 20, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+        
+        .screen-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .screen-subtitle {
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        #instructions {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(10, 15, 30, 0.85);
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 10;
+            max-width: 300px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .instruction-item {
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+        }
+        
+        .instruction-key {
+            display: inline-block;
+            width: 24px;
+            height: 18px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 4px;
+            text-align: center;
+            margin-right: 8px;
+            font-size: 10px;
+            line-height: 18px;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+        
+        <div id="hud">
+            <div class="status-bar">
+                <div class="status-label">HEALTH:</div>
+                <div class="status-value" id="healthValue">100%</div>
+                <div class="bar-container">
+                    <div id="healthBar" class="bar-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div class="status-bar">
+                <div class="status-label">STAMINA:</div>
+                <div class="status-value" id="staminaValue">100%</div>
+                <div class="bar-container">
+                    <div id="staminaBar" class="bar-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div id="robotStatus">
+                <div>ROBOTS: <span id="robotsActive">5</span>/5 ACTIVE</div>
+                <div id="robotList">
+                    <!-- Robot status will be added here -->
+                </div>
+            </div>
+        </div>
+        
+        <div id="abilities">
+            <div style="margin-bottom: 10px; font-weight: bold; text-align: center;">SURVIVAL TOOLS</div>
+            <div class="ability" data-ability="stun">
+                <div class="ability-key">1</div>
+                <div>
+                    <div>STUN GRENADE</div>
+                    <div class="ability-cooldown" id="stunCooldown"></div>
+                </div>
+            </div>
+            <div class="ability" data-ability="decoy">
+                <div class="ability-key">2</div>
+                <div>
+                    <div>DECOY</div>
+                    <div class="ability-cooldown" id="decoyCooldown"></div>
+                </div>
+            </div>
+            <div class="ability" data-ability="barrier">
+                <div class="ability-key">3</div>
+                <div>
+                    <div>ENERGY BARRIER</div>
+                    <div class="ability-cooldown" id="barrierCooldown"></div>
+                </div>
+            </div>
+            <div class="ability" data-ability="overload">
+                <div class="ability-key">4</div>
+                <div>
+                    <div>OVERLOAD</div>
+                    <div class="ability-cooldown" id="overloadCooldown"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="instructions">
+            <div class="instruction-item"><span class="instruction-key">WASD</span> Move character</div>
+            <div class="instruction-item"><span class="instruction-key">MOUSE</span> Aim and shoot</div>
+            <div class="instruction-item"><span class="instruction-key">1-4</span> Use survival tools</div>
+            <div class="instruction-item"><span class="instruction-key">SHIFT</span> Sprint (consumes stamina)</div>
+        </div>
+        
+        <div id="gameMenu">
+            <h1 id="gameTitle">MAZE RUNNER</h1>
+            <div class="game-subtitle">ROBOT SURVIVAL</div>
+            <div class="menu-button" id="startButton">START MISSION</div>
+            <div class="menu-button" id="instructionsButton">HOW TO PLAY</div>
+            <div style="margin-top: 40px; text-align: center; max-width: 600px;">
+                <p>You are trapped in a maze with killer robots hunting you.</p>
+                <p>Use your survival tools and wits to eliminate all threats and escape alive.</p>
+                <p class="pulse" style="color: #ff4444; margin-top: 20px;">Beware of the Hunter robots - they never stop chasing!</p>
+            </div>
+        </div>
+        
+        <div id="gameOverScreen">
+            <h1 class="screen-title" style="color: #ff4444;">MISSION FAILED</h1>
+            <div class="screen-subtitle" style="color: #ff6666;">YOU HAVE BEEN ELIMINATED</div>
+            <div class="menu-button" id="restartButton">TRY AGAIN</div>
+            <div style="margin-top: 40px; text-align: center; max-width: 600px;">
+                <p>The robots have overwhelmed your defenses.</p>
+                <p>Next time, use cover and your tools more strategically.</p>
+            </div>
+        </div>
+        
+        <div id="gameWinScreen">
+            <h1 class="screen-title" style="color: #00cc66;">MISSION ACCOMPLISHED</h1>
+            <div class="screen-subtitle" style="color: #00cc66;">ALL ROBOTS DESTROYED</div>
+            <div class="menu-button" id="winRestartButton">PLAY AGAIN</div>
+            <div style="margin-top: 40px; text-align: center; max-width: 600px;">
+                <p>You've successfully eliminated all hostile robots.</p>
+                <p>The maze is now safe. Excellent survival skills!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('gameContainer');
+        const gameMenu = document.getElementById('gameMenu');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameWinScreen = document.getElementById('gameWinScreen');
+        const startButton = document.getElementById('startButton');
+        const restartButton = document.getElementById('restartButton');
+        const winRestartButton = document.getElementById('winRestartButton');
+        const instructionsButton = document.getElementById('instructionsButton');
+        const healthValue = document.getElementById('healthValue');
+        const healthBar = document.getElementById('healthBar');
+        const staminaValue = document.getElementById('staminaValue');
+        const staminaBar = document.getElementById('staminaBar');
+        const robotsActive = document.getElementById('robotsActive');
+        const robotList = document.getElementById('robotList');
+        
+        // Game state
+        let gameRunning = false;
+        let player = {
+            x: 50,
+            y: 50,
+            width: 24,
+            height: 24,
+            speed: 3,
+            sprintSpeed: 5,
+            health: 100,
+            stamina: 100,
+            direction: 0,
+            isSprinting: false
+        };
+        
+        let maze = [];
+        const cellSize = 40;
+        const mazeWidth = 22;
+        const mazeHeight = 15;
+        
+        let robots = [];
+        const robotCount = 5;
+        
+        let bullets = [];
+        let particles = [];
+        
+        let abilities = {
+            stun: { cooldown: 0, maxCooldown: 300, active: false },
+            decoy: { cooldown: 0, maxCooldown: 450, active: false },
+            barrier: { cooldown: 0, maxCooldown: 400, active: false },
+            overload: { cooldown: 0, maxCooldown: 600, active: false }
+        };
+        
+        let keys = {};
+        let mouse = { x: 0, y: 0, down: false };
+        let lastTime = 0;
+        
+        // Generate maze using recursive backtracking
+        function generateMaze() {
+            // Initialize maze with walls
+            maze = [];
+            for (let y = 0; y < mazeHeight; y++) {
+                maze[y] = [];
+                for (let x = 0; x < mazeWidth; x++) {
+                    maze[y][x] = 1; // 1 = wall, 0 = path
+                }
+            }
+            
+            // Carve paths
+            function carvePath(x, y) {
+                maze[y][x] = 0;
+                
+                // Define directions
+                const directions = [
+                    [0, -2], // up
+                    [2, 0],  // right
+                    [0, 2],  // down
+                    [-2, 0]  // left
+                ];
+                
+                // Shuffle directions
+                for (let i = directions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [directions[i], directions[j]] = [directions[j], directions[i]];
+                }
+                
+                // Carve in each direction
+                for (const [dx, dy] of directions) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    
+                    if (nx > 0 && nx < mazeWidth - 1 && ny > 0 && ny < mazeHeight - 1 && maze[ny][nx] === 1) {
+                        maze[y + dy/2][x + dx/2] = 0; // Carve between cells
+                        carvePath(nx, ny);
+                    }
+                }
+            }
+            
+            // Start carving from a random point
+            const startX = 1;
+            const startY = 1;
+            carvePath(startX, startY);
+            
+            // Ensure start and end are open
+            maze[1][1] = 0;
+            maze[mazeHeight-2][mazeWidth-2] = 0;
+            
+            // Add some random openings
+            for (let i = 0; i < 8; i++) {
+                const x = Math.floor(Math.random() * (mazeWidth - 2)) + 1;
+                const y = Math.floor(Math.random() * (mazeHeight - 2)) + 1;
+                maze[y][x] = 0;
+            }
+        }
+        
+        // Initialize robots
+        function initRobots() {
+            robots = [];
+            for (let i = 0; i < robotCount; i++) {
+                let x, y;
+                // Find a valid position not too close to player
+                do {
+                    x = Math.floor(Math.random() * (mazeWidth - 2)) * cellSize + cellSize/2;
+                    y = Math.floor(Math.random() * (mazeHeight - 2)) * cellSize + cellSize/2;
+                } while (maze[Math.floor(y/cellSize)][Math.floor(x/cellSize)] === 1 || 
+                        Math.sqrt((x - player.x)**2 + (y - player.y)**2) < 200);
+                
+                robots.push({
+                    x: x,
+                    y: y,
+                    width: 26,
+                    height: 26,
+                    speed: 1.5,
+                    health: 100,
+                    active: true,
+                    lastSeenPlayer: null,
+                    searchRadius: 150,
+                    attackRadius: 40,
+                    type: i === 0 ? 'hunter' : 'patroller' // First robot is a hunter
+                });
+            }
+            
+            updateRobotDisplay();
+        }
+        
+        // Update robot status display
+        function updateRobotDisplay() {
+            robotList.innerHTML = '';
+            robots.forEach((robot, index) => {
+                const robotElement = document.createElement('div');
+                robotElement.className = 'robot-item';
+                const iconClass = robot.active ? 
+                    (robot.type === 'hunter' ? 'robot-icon robot-hunter' : 'robot-icon robot-patroller') : 
+                    'robot-icon robot-disabled';
+                
+                robotElement.innerHTML = `
+                    <div class="${iconClass}"></div>
+                    <div>${robot.type === 'hunter' ? 'HUNTER' : 'PATROLLER'} ${robot.active ? 'ACTIVE' : 'DESTROYED'}</div>
+                `;
+                robotList.appendChild(robotElement);
+            });
+            
+            const activeCount = robots.filter(r => r.active).length;
+            robotsActive.textContent = activeCount;
+            
+            if (activeCount === 0 && gameRunning) {
+                gameWin();
+            }
+        }
+        
+        // Draw maze
+        function drawMaze() {
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let y = 0; y < mazeHeight; y++) {
+                for (let x = 0; x < mazeWidth; x++) {
+                    if (maze[y][x] === 1) {
+                        ctx.fillStyle = '#1a1a3a';
+                        ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                        
+                        ctx.strokeStyle = '#2a2a5a';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                        
+                        // Add texture to walls
+                        ctx.fillStyle = '#151535';
+                        for (let i = 0; i < 4; i++) {
+                            const tx = x * cellSize + Math.random() * cellSize;
+                            const ty = y * cellSize + Math.random() * cellSize;
+                            ctx.fillRect(tx, ty, 2, 2);
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Draw player
+        function drawPlayer() {
+            // Player body
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(player.x - player.width/2, player.y - player.height/2, player.width, player.height);
+            
+            // Player details
+            ctx.fillStyle = '#3333ff';
+            ctx.fillRect(player.x - 6, player.y - 6, 12, 12);
+            
+            // Direction indicator based on mouse position
+            const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(
+                player.x + Math.cos(angle) * 20,
+                player.y + Math.sin(angle) * 20
+            );
+            ctx.stroke();
+            
+            // Health bar above player
+            if (player.health < 100) {
+                ctx.fillStyle = '#330000';
+                ctx.fillRect(player.x - 15, player.y - 30, 30, 5);
+                ctx.fillStyle = player.health > 50 ? '#00ff00' : player.health > 25 ? '#ffff00' : '#ff0000';
+                ctx.fillRect(player.x - 15, player.y - 30, 30 * (player.health / 100), 5);
+            }
+        }
+        
+        // Draw robots
+        function drawRobots() {
+            robots.forEach(robot => {
+                if (!robot.active) return;
+                
+                // Robot body
+                ctx.fillStyle = robot.type === 'hunter' ? '#aa2222' : '#cc4444';
+                ctx.fillRect(robot.x - robot.width/2, robot.y - robot.height/2, robot.width, robot.height);
+                
+                // Robot details
+                ctx.fillStyle = '#330000';
+                ctx.fillRect(robot.x - 8, robot.y - 8, 16, 16);
+                ctx.fillStyle = robot.type === 'hunter' ? '#ff0000' : '#ff6666';
+                ctx.fillRect(robot.x - 6, robot.y - 6, 12, 12);
+                
+                // Hunter robots have a pulsing effect
+                if (robot.type === 'hunter') {
+                    ctx.strokeStyle = 'rgba(255, 0, 0, 0.3)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(robot.x, robot.y, robot.width/2 + 2, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Detection radius when searching
+                if (robot.lastSeenPlayer) {
+                    ctx.strokeStyle = 'rgba(255, 0, 0, 0.1)';
+                    ctx.beginPath();
+                    ctx.arc(robot.x, robot.y, robot.searchRadius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Health bar
+                ctx.fillStyle = '#330000';
+                ctx.fillRect(robot.x - 15, robot.y - 30, 30, 5);
+                ctx.fillStyle = robot.health > 50 ? '#ff0000' : robot.health > 25 ? '#ff8800' : '#ffff00';
+                ctx.fillRect(robot.x - 15, robot.y - 30, 30 * (robot.health / 100), 5);
+            });
+        }
+        
+        // Draw bullets
+        function drawBullets() {
+            bullets.forEach(bullet => {
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Bullet trail
+                ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(bullet.x, bullet.y);
+                ctx.lineTo(bullet.x - bullet.vx * 2, bullet.y - bullet.vy * 2);
+                ctx.stroke();
+            });
+        }
+        
+        // Draw particles
+        function drawParticles() {
+            particles.forEach(particle => {
+                ctx.globalAlpha = particle.life / particle.maxLife;
+                ctx.fillStyle = particle.color;
+                ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4);
+            });
+            ctx.globalAlpha = 1;
+        }
+        
+        // Draw ability effects
+        function drawAbilityEffects() {
+            // Stun grenade effect
+            if (abilities.stun.active) {
+                ctx.strokeStyle = 'rgba(255, 255, 0, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, 80, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Barrier effect
+            if (abilities.barrier.active) {
+                ctx.strokeStyle = 'rgba(0, 150, 255, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, 60, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Overload effect
+            if (abilities.overload.active) {
+                ctx.strokeStyle = 'rgba(255, 100, 0, 0.5)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, 120, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        
+        // Update player movement
+        function updatePlayer() {
+            let moveX = 0;
+            let moveY = 0;
+            
+            // Determine movement speed
+            const currentSpeed = player.isSprinting && player.stamina > 0 ? player.sprintSpeed : player.speed;
+            
+            if (keys['ArrowUp'] || keys['w'] || keys['W']) {
+                moveY -= currentSpeed;
+            }
+            if (keys['ArrowDown'] || keys['s'] || keys['S']) {
+                moveY += currentSpeed;
+            }
+            if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+                moveX -= currentSpeed;
+            }
+            if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+                moveX += currentSpeed;
+            }
+            
+            // Normalize diagonal movement
+            if (moveX !== 0 && moveY !== 0) {
+                moveX *= 0.707;
+                moveY *= 0.707;
+            }
+            
+            // Update stamina based on sprinting
+            if (player.isSprinting && (moveX !== 0 || moveY !== 0)) {
+                player.stamina = Math.max(0, player.stamina - 0.8);
+                updateStaminaDisplay();
+                
+                if (player.stamina <= 0) {
+                    player.isSprinting = false;
+                }
+            } else if (!player.isSprinting) {
+                player.stamina = Math.min(100, player.stamina + 0.3);
+                updateStaminaDisplay();
+            }
+            
+            // Check collision with walls
+            const newX = player.x + moveX;
+            const newY = player.y + moveY;
+            
+            if (!checkWallCollision(newX, player.y)) {
+                player.x = newX;
+            }
+            if (!checkWallCollision(player.x, newY)) {
+                player.y = newY;
+            }
+            
+            // Keep player in bounds
+            player.x = Math.max(player.width/2, Math.min(canvas.width - player.width/2, player.x));
+            player.y = Math.max(player.height/2, Math.min(canvas.height - player.height/2, player.y));
+            
+            // Shooting
+            if (mouse.down) {
+                shoot();
+            }
+        }
+        
+        // Check if position collides with a wall
+        function checkWallCollision(x, y) {
+            const gridX = Math.floor(x / cellSize);
+            const gridY = Math.floor(y / cellSize);
+            
+            if (gridX < 0 || gridX >= mazeWidth || gridY < 0 || gridY >= mazeHeight) {
+                return true;
+            }
+            
+            return maze[gridY][gridX] === 1;
+        }
+        
+        // Shoot a bullet
+        function shoot() {
+            // Limit shooting rate
+            if (bullets.length > 0 && bullets[bullets.length - 1].life > 5) return;
+            
+            const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            
+            bullets.push({
+                x: player.x,
+                y: player.y,
+                vx: Math.cos(angle) * 8,
+                vy: Math.sin(angle) * 8,
+                life: 60
+            });
+            
+            // Add muzzle flash particles
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: player.x + (Math.random() - 0.5) * 10,
+                    y: player.y + (Math.random() - 0.5) * 10,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 20,
+                    maxLife: 20,
+                    color: '#ffff00'
+                });
+            }
+        }
+        
+        // Update bullets
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.x += bullet.vx;
+                bullet.y += bullet.vy;
+                bullet.life--;
+                
+                // Check for wall collision
+                if (checkWallCollision(bullet.x, bullet.y)) {
+                    // Create wall impact particles
+                    for (let j = 0; j < 5; j++) {
+                        particles.push({
+                            x: bullet.x,
+                            y: bullet.y,
+                            vx: (Math.random() - 0.5) * 3,
+                            vy: (Math.random() - 0.5) * 3,
+                            life: 30,
+                            maxLife: 30,
+                            color: '#ffff00'
+                        });
+                    }
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                
+                // Check for robot hits
+                for (let j = 0; j < robots.length; j++) {
+                    const robot = robots[j];
+                    if (!robot.active) continue;
+                    
+                    const dx = bullet.x - robot.x;
+                    const dy = bullet.y - robot.y;
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (distance < robot.width/2 + 3) {
+                        // Hit robot
+                        robot.health -= 20;
+                        
+                        // Create hit particles
+                        for (let k = 0; k < 8; k++) {
+                            particles.push({
+                                x: bullet.x,
+                                y: bullet.y,
+                                vx: (Math.random() - 0.5) * 4,
+                                vy: (Math.random() - 0.5) * 4,
+                                life: 30,
+                                maxLife: 30,
+                                color: '#ff4444'
+                            });
+                        }
+                        
+                        if (robot.health <= 0) {
+                            robot.active = false;
+                            updateRobotDisplay();
+                            
+                            // Create explosion particles
+                            for (let k = 0; k < 15; k++) {
+                                particles.push({
+                                    x: robot.x,
+                                    y: robot.y,
+                                    vx: (Math.random() - 0.5) * 6,
+                                    vy: (Math.random() - 0.5) * 6,
+                                    life: 60,
+                                    maxLife: 60,
+                                    color: '#ff8800'
+                                });
+                            }
+                        }
+                        
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+                
+                // Remove bullet if life is over or out of bounds
+                if (bullet.life <= 0 || 
+                    bullet.x < 0 || bullet.x > canvas.width || 
+                    bullet.y < 0 || bullet.y > canvas.height) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+        
+        // Update robots
+        function updateRobots() {
+            robots.forEach(robot => {
+                if (!robot.active) return;
+                
+                // Calculate distance to player
+                const dx = player.x - robot.x;
+                const dy = player.y - robot.y;
+                const distance = Math.sqrt(dx*dx + dy*dy);
+                
+                // If player is within search radius, chase them
+                if (distance < robot.searchRadius && !abilities.decoy.active) {
+                    robot.lastSeenPlayer = { x: player.x, y: player.y };
+                    
+                    // Move toward player
+                    const angle = Math.atan2(dy, dx);
+                    let moveX = Math.cos(angle) * robot.speed;
+                    let moveY = Math.sin(angle) * robot.speed;
+                    
+                    // Check for wall collisions
+                    const newX = robot.x + moveX;
+                    const newY = robot.y + moveY;
+                    
+                    if (!checkWallCollision(newX, robot.y)) {
+                        robot.x = newX;
+                    }
+                    if (!checkWallCollision(robot.x, newY)) {
+                        robot.y = newY;
+                    }
+                    
+                    // Attack if close enough
+                    if (distance < robot.attackRadius) {
+                        player.health -= 0.8;
+                        updateHealthDisplay();
+                        
+                        // Create damage particles
+                        for (let i = 0; i < 3; i++) {
+                            particles.push({
+                                x: player.x + (Math.random() - 0.5) * 20,
+                                y: player.y + (Math.random() - 0.5) * 20,
+                                vx: (Math.random() - 0.5) * 4,
+                                vy: (Math.random() - 0.5) * 4,
+                                life: 30,
+                                maxLife: 30,
+                                color: '#ff0000'
+                            });
+                        }
+                        
+                        if (player.health <= 0) {
+                            gameOver();
+                        }
+                    }
+                } 
+                // If hunter robot, search last known position
+                else if (robot.type === 'hunter' && robot.lastSeenPlayer) {
+                    const tdx = robot.lastSeenPlayer.x - robot.x;
+                    const tdy = robot.lastSeenPlayer.y - robot.y;
+                    const targetDistance = Math.sqrt(tdx*tdy + tdy*tdy);
+                    
+                    if (targetDistance > 10) {
+                        const angle = Math.atan2(tdy, tdx);
+                        let moveX = Math.cos(angle) * robot.speed * 0.7;
+                        let moveY = Math.sin(angle) * robot.speed * 0.7;
+                        
+                        // Check for wall collisions
+                        const newX = robot.x + moveX;
+                        const newY = robot.y + moveY;
+                        
+                        if (!checkWallCollision(newX, robot.y)) {
+                            robot.x = newX;
+                        }
+                        if (!checkWallCollision(robot.x, newY)) {
+                            robot.y = newY;
+                        }
+                    } else {
+                        // Reached last known position, stop searching
+                        robot.lastSeenPlayer = null;
+                    }
+                }
+                // Patrol randomly
+                else {
+                    if (Math.random() < 0.02 || robot.lastDirection === undefined) {
+                        robot.lastDirection = Math.random() * Math.PI * 2;
+                    }
+                    
+                    let moveX = Math.cos(robot.lastDirection) * robot.speed * 0.5;
+                    let moveY = Math.sin(robot.lastDirection) * robot.speed * 0.5;
+                    
+                    // Check for wall collisions and change direction if needed
+                    const newX = robot.x + moveX;
+                    const newY = robot.y + moveY;
+                    
+                    if (checkWallCollision(newX, robot.y) || checkWallCollision(robot.x, newY)) {
+                        robot.lastDirection = Math.random() * Math.PI * 2;
+                    } else {
+                        robot.x = newX;
+                        robot.y = newY;
+                    }
+                }
+                
+                // Stun grenade effect
+                if (abilities.stun.active) {
+                    const stunDx = player.x - robot.x;
+                    const stunDy = player.y - robot.y;
+                    const stunDistance = Math.sqrt(stunDx*stunDx + stunDy*stunDy);
+                    
+                    if (stunDistance < 80) {
+                        // Stun robots in radius
+                        robot.speed = 0.3;
+                        
+                        // Create stun effect particles
+                        if (Math.random() < 0.1) {
+                            particles.push({
+                                x: robot.x + (Math.random() - 0.5) * 30,
+                                y: robot.y + (Math.random() - 0.5) * 30,
+                                vx: (Math.random() - 0.5) * 2,
+                                vy: (Math.random() - 0.5) * 2,
+                                life: 40,
+                                maxLife: 40,
+                                color: '#ffff00'
+                            });
+                        }
+                    } else {
+                        robot.speed = 1.5;
+                    }
+                } else {
+                    robot.speed = 1.5;
+                }
+                
+                // Barrier effect damages robots
+                if (abilities.barrier.active) {
+                    const barrierDx = player.x - robot.x;
+                    const barrierDy = player.y - robot.y;
+                    const barrierDistance = Math.sqrt(barrierDx*barrierDx + barrierDy*barrierDy);
+                    
+                    if (barrierDistance < 60) {
+                        robot.health -= 0.8;
+                        
+                        // Create damage particles
+                        if (Math.random() < 0.2) {
+                            particles.push({
+                                x: robot.x + (Math.random() - 0.5) * 20,
+                                y: robot.y + (Math.random() - 0.5) * 20,
+                                vx: (Math.random() - 0.5) * 3,
+                                vy: (Math.random() - 0.5) * 3,
+                                life: 30,
+                                maxLife: 30,
+                                color: '#ff4444'
+                            });
+                        }
+                        
+                        if (robot.health <= 0) {
+                            robot.active = false;
+                            updateRobotDisplay();
+                            
+                            // Create explosion particles
+                            for (let i = 0; i < 15; i++) {
+                                particles.push({
+                                    x: robot.x,
+                                    y: robot.y,
+                                    vx: (Math.random() - 0.5) * 6,
+                                    vy: (Math.random() - 0.5) * 6,
+                                    life: 60,
+                                    maxLife: 60,
+                                    color: '#ff8800'
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                // Overload effect damages all robots
+                if (abilities.overload.active) {
+                    const overloadDx = player.x - robot.x;
+                    const overloadDy = player.y - robot.y;
+                    const overloadDistance = Math.sqrt(overloadDx*overloadDx + overloadDy*overloadDy);
+                    
+                    if (overloadDistance < 120) {
+                        robot.health -= 1.5;
+                        
+                        // Create damage particles
+                        if (Math.random() < 0.3) {
+                            particles.push({
+                                x: robot.x + (Math.random() - 0.5) * 20,
+                                y: robot.y + (Math.random() - 0.5) * 20,
+                                vx: (Math.random() - 0.5) * 3,
+                                vy: (Math.random() - 0.5) * 3,
+                                life: 30,
+                                maxLife: 30,
+                                color: '#ff6600'
+                            });
+                        }
+                        
+                        if (robot.health <= 0) {
+                            robot.active = false;
+                            updateRobotDisplay();
+                            
+                            // Create explosion particles
+                            for (let i = 0; i < 15; i++) {
+                                particles.push({
+                                    x: robot.x,
+                                    y: robot.y,
+                                    vx: (Math.random() - 0.5) * 6,
+                                    vy: (Math.random() - 0.5) * 6,
+                                    life: 60,
+                                    maxLife: 60,
+                                    color: '#ff8800'
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+        
+        // Update ability cooldowns
+        function updateAbilities() {
+            for (const ability in abilities) {
+                if (abilities[ability].cooldown > 0) {
+                    abilities[ability].cooldown--;
+                    
+                    // Update cooldown display
+                    const cooldownElement = document.getElementById(`${ability}Cooldown`);
+                    if (cooldownElement) {
+                        const percent = (abilities[ability].cooldown / abilities[ability].maxCooldown) * 100;
+                        cooldownElement.style.width = `${percent}%`;
+                    }
+                }
+            }
+        }
+        
+        // Activate ability
+        function activateAbility(abilityName) {
+            const ability = abilities[abilityName];
+            
+            if (ability.cooldown > 0) {
+                return;
+            }
+            
+            ability.cooldown = ability.maxCooldown;
+            ability.active = true;
+            
+            // Ability-specific effects
+            switch (abilityName) {
+                case 'stun':
+                    setTimeout(() => {
+                        ability.active = false;
+                    }, 180);
+                    break;
+                    
+                case 'decoy':
+                    setTimeout(() => {
+                        ability.active = false;
+                    }, 400);
+                    break;
+                    
+                case 'barrier':
+                    setTimeout(() => {
+                        ability.active = false;
+                    }, 300);
+                    break;
+                    
+                case 'overload':
+                    setTimeout(() => {
+                        ability.active = false;
+                    }, 240);
+                    break;
+            }
+            
+            // Update ability display
+            const abilityElement = document.querySelector(`[data-ability="${abilityName}"]`);
+            abilityElement.classList.add('active');
+            setTimeout(() => {
+                abilityElement.classList.remove('active');
+            }, 100);
+        }
+        
+        // Update health display
+        function updateHealthDisplay() {
+            healthValue.textContent = Math.max(0, Math.floor(player.health)) + '%';
+            healthBar.style.width = `${player.health}%`;
+            
+            // Change color based on health
+            if (player.health > 50) {
+                healthBar.style.background = 'linear-gradient(to right, #00cc00, #00ff00)';
+            } else if (player.health > 25) {
+                healthBar.style.background = 'linear-gradient(to right, #ff9900, #ffcc00)';
+            } else {
+                healthBar.style.background = 'linear-gradient(to right, #ff3300, #ff6600)';
+            }
+        }
+        
+        // Update stamina display
+        function updateStaminaDisplay() {
+            staminaValue.textContent = Math.max(0, Math.floor(player.stamina)) + '%';
+            staminaBar.style.width = `${player.stamina}%`;
+        }
+        
+        // Game loop
+        function gameLoop(timestamp) {
+            if (!gameRunning) return;
+            
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+            
+            // Update game state
+            updatePlayer();
+            updateBullets();
+            updateRobots();
+            updateParticles();
+            updateAbilities();
+            
+            // Draw everything
+            drawMaze();
+            drawAbilityEffects();
+            drawRobots();
+            drawBullets();
+            drawPlayer();
+            drawParticles();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Start game
+        function startGame() {
+            gameMenu.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            gameWinScreen.style.display = 'none';
+            gameRunning = true;
+            
+            // Initialize game state
+            player.x = 50;
+            player.y = 50;
+            player.health = 100;
+            player.stamina = 100;
+            player.isSprinting = false;
+            
+            bullets = [];
+            particles = [];
+            
+            generateMaze();
+            initRobots();
+            
+            updateHealthDisplay();
+            updateStaminaDisplay();
+            
+            // Reset ability cooldowns
+            for (const ability in abilities) {
+                abilities[ability].cooldown = 0;
+                abilities[ability].active = false;
+                const cooldownElement = document.getElementById(`${ability}Cooldown`);
+                if (cooldownElement) {
+                    cooldownElement.style.width = '0%';
+                }
+            }
+            
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            gameOverScreen.style.display = 'flex';
+        }
+        
+        // Game win
+        function gameWin() {
+            gameRunning = false;
+            gameWinScreen.style.display = 'flex';
+        }
+        
+        // Event listeners
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+        winRestartButton.addEventListener('click', startGame);
+        
+        instructionsButton.addEventListener('click', () => {
+            alert("HOW TO PLAY:\n\n- Use WASD or Arrow Keys to move\n- Click or hold mouse button to shoot\n- Use 1-4 keys to activate survival tools\n- Hold Shift to sprint (consumes stamina)\n- Avoid the red robots, especially Hunters\n- Destroy all robots to win the game\n\nSURVIVAL TOOLS:\n1 - Stun Grenade: Temporarily slows nearby robots\n2 - Decoy: Distracts robots from chasing you\n3 - Energy Barrier: Damages robots that get too close\n4 - Overload: Damages all robots in a large area");
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            
+            // Ability keys
+            if (e.key === '1') activateAbility('stun');
+            if (e.key === '2') activateAbility('decoy');
+            if (e.key === '3') activateAbility('barrier');
+            if (e.key === '4') activateAbility('overload');
+            
+            // Sprint key
+            if (e.key === 'Shift') {
+                player.isSprinting = true;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+            
+            // Sprint key
+            if (e.key === 'Shift') {
+                player.isSprinting = false;
+            }
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+        
+        canvas.addEventListener('mousedown', () => {
+            mouse.down = true;
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            mouse.down = false;
+        });
+        
+        // Prevent context menu on right click
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+        
+        // Initialize
+        generateMaze();
+        updateHealthDisplay();
+        updateStaminaDisplay();
+    </script>
+</body>
+</html>
